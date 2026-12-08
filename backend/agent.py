@@ -26,6 +26,7 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
 import calendar_tool
+import notify
 import rules
 
 MODEL = os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite"
@@ -164,9 +165,8 @@ def _clean(field: str, value: str, said: str) -> str | None:
     if field == "nom" and not all(word in said.casefold() for word in value.casefold().split()):
         return None
     if field == "contact":
-        email = re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value)
         phone = re.fullmatch(r"\+?[\d\s.\-()]+", value) and 8 <= sum(c.isdigit() for c in value) <= 15
-        if not (email or phone) or _squash(value) not in _squash(said):
+        if not (rules.is_email(value) or phone) or _squash(value) not in _squash(said):
             return None
     return value or None
 
@@ -328,9 +328,16 @@ def proposition_confirmation(state: State) -> dict:
         "prestation": infos["prestation"],
         "contact": infos["contact"],
     }
+    mail = ""
+    if notify.enabled():
+        mail = (
+            f"Une confirmation sera envoyée à {proposal['contact']}.\n"
+            if rules.is_email(proposal["contact"])
+            else "Pas d'email avec un numéro : donnez une adresse email pour en recevoir un.\n"
+        )
     reply = (
         f"{state['prefix']}Voici le récapitulatif avant réservation :\n{_details(proposal)}"
-        "Répondez « oui » pour confirmer. Rien n'est encore réservé."
+        f"{mail}Répondez « oui » pour confirmer. Rien n'est encore réservé."
     )
     return {"proposal": proposal, "reply": reply}
 
@@ -351,9 +358,17 @@ def creation(state: State) -> dict:
 
 
 def recapitulatif_final(state: State) -> dict:
-    infos = state["infos"]
+    infos, booking = state["infos"], state["waiting"]
+    # L'événement existe déjà : un échec d'envoi ne l'annule pas, il est seulement signalé.
+    mail = ""
+    if notify.enabled() and rules.is_email(booking["contact"]):
+        mail = (
+            f"Un email de confirmation a été envoyé à {booking['contact']} (regardez aussi vos spams).\n"
+            if notify.send_confirmation(booking)
+            else "L'email de confirmation n'a pas pu être envoyé : notez bien la date.\n"
+        )
     return {
-        "reply": f"C'est réservé !\n{_details(state['waiting'])}À bientôt au Salon Lumière !",
+        "reply": f"C'est réservé !\n{_details(booking)}{mail}À bientôt au Salon Lumière !",
         "infos": {"nom": infos["nom"], "contact": infos["contact"]},
         "checked": "",
         "booked": True,

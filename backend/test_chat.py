@@ -30,7 +30,8 @@ class GraphCase(CalendarCase):
         )
         patcher.start()
         self.addCleanup(patcher.stop)
-        env = patch.dict(os.environ, {"CONTACT_SALON": "01 99 00 12 34"})
+        # SMTP_HOST vide : aucun email réel ne part des tests, même avec un .env chargé.
+        env = patch.dict(os.environ, {"CONTACT_SALON": "01 99 00 12 34", "SMTP_HOST": ""})
         env.start()
         self.addCleanup(env.stop)
         self.session = self.id()  # une conversation neuve par test

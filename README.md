@@ -61,6 +61,10 @@ accueil ─┬─> escalade                          annulation / modification
 
 Horaires, durée par défaut et délai minimum se règlent dans `.env` (voir `.env.example`).
 
+## Email de confirmation
+
+Si le client donne une adresse email, une confirmation lui est envoyée après la réservation (variables `SMTP_*` dans `.env` ; fonctionne avec tout serveur SMTP). Un échec d'envoi n'annule pas le rendez-vous.
+
 ## Arborescence
 
 ```

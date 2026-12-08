@@ -94,6 +94,11 @@ _FILLERS = ("merci", "beaucoup", "s il vous plait", "svp", "pour moi", "super", 
             "c est", "alors", "le rendez vous", "rdv")
 
 
+def is_email(text: str) -> bool:
+    """Une seule adresse : ni virgule ni chevrons qui ajouteraient un destinataire."""
+    return bool(re.fullmatch(r"[A-Za-z0-9._%+'-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}", text))
+
+
 def _plain(text: str) -> str:
     """Minuscules, sans accents ni ponctuation."""
     ascii_text = unicodedata.normalize("NFKD", text.lower()).encode("ascii", "ignore").decode()
