@@ -11,3 +11,6 @@ token*.json
 # Python
 __pycache__/
 .venv/
+
+# Outils locaux
+.impeccable/

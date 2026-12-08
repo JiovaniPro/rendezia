@@ -20,9 +20,13 @@ Permettre à un client de réserver un rendez-vous en discutant avec un agent, q
 
 ## Lancer le projet
 
+Copier `.env.example` en `.env`, renseigner `GEMINI_API_KEY`, puis :
+
 ```bash
-docker compose up
+docker compose up --build
 ```
+
+Dans un second terminal : `python backend/chat_cli.py`
 
 ## Arborescence
 
