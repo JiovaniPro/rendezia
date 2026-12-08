@@ -37,9 +37,19 @@ docker compose up --build
 
 Dans un second terminal : `python backend/chat_cli.py`
 
-## Réservation
+## Fonctionnement
 
-L'agent affiche un récapitulatif ; l'événement n'est créé que si le message suivant du client est un accord sans réserve (« oui », « je confirme »...). Cette vérification est faite par le code, pas par le modèle.
+La conversation est un graphe d'états LangGraph (`backend/agent.py`) :
+
+```
+accueil ─┬─> escalade                          annulation / modification
+         ├─> creation ─> recapitulatif_final   « oui » après un récapitulatif
+         └─> collecte_info ─> verification_disponibilite ─> proposition_confirmation
+```
+
+- **Gemini comprend, le code décide.** Le modèle extrait les informations du message en JSON ; il n'a aucun outil et ne rédige ni disponibilités ni confirmations.
+- **Rien n'est réservé sans accord.** L'événement n'est créé que si le message suivant le récapitulatif est un accord sans réserve (« oui », « je confirme »...), vérifié par le code.
+- **Annulations et modifications** sont toujours renvoyées vers le salon (`CONTACT_SALON`). Le serveur ne contient aucun code capable de modifier ou supprimer un événement (seul le script de démo `google_setup.py seed`, lancé à la main, réécrit ses deux événements factices).
 
 Horaires, durée par défaut et délai minimum se règlent dans `.env` (voir `.env.example`).
 

@@ -117,7 +117,10 @@ def check_availability(date: str, heure: str, duree_minutes: int = rules.DEFAULT
     return {"date": date, "heure": heure, "duree_minutes": duree_minutes, **result}
 
 
-def create_booking(date: str, heure: str, duree_minutes: int, nom_client: str) -> dict:
+def create_booking(
+    date: str, heure: str, duree_minutes: int, nom_client: str,
+    prestation: str = "", contact: str = "",
+) -> dict:
     """Crée l'événement. Réservé au serveur, après confirmation explicite du client.
 
     La disponibilité est revérifiée juste avant l'écriture.
@@ -133,7 +136,8 @@ def create_booking(date: str, heure: str, duree_minutes: int, nom_client: str) -
                 f"{API}/calendars/{quote(CALENDAR_ID)}/events",
                 json={
                     "summary": f"RDV {nom_client} (RendezIA)",
-                    "description": "Rendez-vous réservé par le client via RendezIA.",
+                    "description": "Rendez-vous réservé par le client via RendezIA.\n"
+                    f"Prestation : {prestation}\nContact : {contact}",
                     "start": {"dateTime": start.isoformat(), "timeZone": zone},
                     "end": {"dateTime": (start + duration).isoformat(), "timeZone": zone},
                 },

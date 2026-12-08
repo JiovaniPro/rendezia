@@ -94,11 +94,34 @@ _FILLERS = ("merci", "beaucoup", "s il vous plait", "svp", "pour moi", "super", 
             "c est", "alors", "le rendez vous", "rdv")
 
 
+def _plain(text: str) -> str:
+    """Minuscules, sans accents ni ponctuation."""
+    ascii_text = unicodedata.normalize("NFKD", text.lower()).encode("ascii", "ignore").decode()
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", ascii_text).split())
+
+
+# Toujours une annulation, quel que soit le contexte.
+_CANCEL = r"\b(annul|decommand|supprim|empechement)|\b(pourrai|pourrais|peux|pourra) (pas|plus) venir"
+# Un déplacement ne vise un rendez-vous existant que dans certains contextes.
+_MOVE = r"\b(modifi|deplac|decal|report|chang|repouss)|\bavance[rz]\b"
+_MY_BOOKING = r"\b(mon|ma|mes|notre) (ancien |ancienne |prochain |prochaine )?(rendez vous|rdv|reservation)"
+
+
+def is_change_request(text: str, booked: bool) -> bool:
+    """Demande d'annulation ou de modification : à transmettre à un humain.
+
+    Avant toute réservation, « changer pour 15h » ajuste la demande en cours.
+    """
+    plain = _plain(text)
+    if re.search(_CANCEL, plain):
+        return True
+    return bool(re.search(_MOVE, plain)) and (booked or bool(re.search(_MY_BOOKING, plain)))
+
+
 def is_confirmation(text: str) -> bool:
     if "?" in text:
         return False
-    plain = unicodedata.normalize("NFKD", text.lower()).encode("ascii", "ignore").decode()
-    plain = f" {' '.join(re.sub(r'[^a-z0-9]+', ' ', plain).split())} "
+    plain = f" {_plain(text)} "
     agreed = False
     # Les expressions les plus longues d'abord (« c est bon » avant « c est »).
     for phrase in sorted(_AGREE + _FILLERS, key=len, reverse=True):
