@@ -8,3 +8,8 @@ services:
     env_file:
       - path: .env
         required: false
+    environment:
+      RENDEZIA_SECRETS_DIR: /secrets
+    volumes:
+      # Secrets Google, hors du repo, en lecture seule.
+      - ~/.rendezia:/secrets:ro

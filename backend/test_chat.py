@@ -2,6 +2,7 @@ import os
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 from fastapi.testclient import TestClient
 from google.genai import errors
@@ -32,6 +33,10 @@ class ChatTest(unittest.TestCase):
     def setUp(self):
         main.sessions.clear()
         main.get_client.cache_clear()
+        # Jamais d'appel au vrai calendrier depuis les tests.
+        timezone = patch.object(main.calendar_tool, "timezone", lambda: ZoneInfo("Europe/Paris"))
+        timezone.start()
+        self.addCleanup(timezone.stop)
 
     def test_history_is_kept_per_session(self):
         fake = FakeGemini()

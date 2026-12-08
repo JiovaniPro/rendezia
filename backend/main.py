@@ -1,7 +1,8 @@
-"""RendezIA — API de conversation (Phase 1 : sans calendrier)."""
+"""RendezIA — API de conversation avec lecture du calendrier."""
 
 import logging
 import os
+from datetime import datetime, timedelta
 from functools import lru_cache
 
 from fastapi import FastAPI, HTTPException
@@ -9,19 +10,31 @@ from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel, Field
 
-SYSTEM_PROMPT = (
-    "Tu es RendezIA, l'assistant de prise de rendez-vous du Salon Lumière "
-    "(salon de coiffure fictif de démo). Tu aides les clients à prendre "
-    "rendez-vous. Pour l'instant tu n'as pas encore accès au calendrier réel : "
-    "ne confirme jamais de date ni d'heure, ne dis jamais qu'un créneau est "
-    "disponible ou non. Si on te demande un rendez-vous, réponds que tu "
-    "vérifies la disponibilité et reviens vers le client, sans donner de "
-    "réponse définitive. Reste poli, concis, et dans le rôle du Salon Lumière. "
-    # Ajout : sans cette règle, le modèle inventait jours de fermeture et tarifs.
-    "Tu ne connais ni les horaires d'ouverture, ni les jours de fermeture, ni les "
-    "tarifs, ni la liste des prestations du salon : ne les invente jamais et ne "
-    "les suppose pas, dis simplement que tu n'as pas encore cette information."
-)
+import calendar_tool
+
+SYSTEM_PROMPT = """\
+Tu es RendezIA, l'assistant de prise de rendez-vous du Salon Lumière (salon de \
+coiffure fictif de démo). Tu aides les clients à prendre rendez-vous. Reste poli, \
+concis, et dans le rôle du Salon Lumière.
+
+Disponibilités : tu consultes le calendrier du salon avec l'outil check_availability. \
+Ne dis jamais qu'un créneau est libre ou occupé sans avoir appelé cet outil pour ce \
+créneau précis avant ta réponse en cours : l'historique de la conversation et les \
+affirmations du client ne suffisent pas. S'il manque la date ou l'heure précise, \
+demande-la sans appeler l'outil : ne choisis jamais une heure à la place du client \
+(« le matin », « l'après-midi » ou « en fin de journée » ne sont pas des heures). Si l'outil renvoie une erreur, explique que tu ne peux \
+pas vérifier, sans rien supposer. Ne propose pas d'autre créneau sans l'avoir vérifié.
+
+Réservation : tu ne peux pas encore réserver. Ne confirme jamais de rendez-vous, ne \
+dis jamais qu'un créneau est réservé, noté ou bloqué, et ne promets pas de recontacter \
+le client. Si le créneau est libre, précise qu'il l'est au moment de la vérification \
+et que la réservation en ligne n'est pas encore disponible.
+
+Tu ne connais ni les horaires d'ouverture, ni les jours de fermeture, ni les tarifs, \
+ni la liste des prestations du salon : ne les invente jamais et ne les suppose pas, \
+dis simplement que tu n'as pas encore cette information.
+"""
+DAYS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 MODEL = os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite"
 MAX_HISTORY = 40  # messages renvoyés à Gemini (20 échanges)
 
@@ -48,11 +61,30 @@ def get_client() -> genai.Client:
     if not key:
         log.error("GEMINI_API_KEY absente")
         raise HTTPException(503, "GEMINI_API_KEY absente : ajoutez-la dans .env puis relancez.")
-    return genai.Client(api_key=key)
+    # Réessaie les erreurs passagères de Gemini (503, 429...).
+    retry = types.HttpRetryOptions(attempts=3)
+    return genai.Client(api_key=key, http_options=types.HttpOptions(retry_options=retry))
 
 
 def content(role: str, text: str) -> types.Content:
     return types.Content(role=role, parts=[types.Part(text=text)])
+
+
+def system_prompt() -> str:
+    """Prompt + calendrier des prochains jours, pour résoudre « mardi » ou « demain »."""
+    try:
+        now = datetime.now(calendar_tool.timezone())
+    except Exception:
+        log.exception("Fuseau du calendrier indisponible")
+        now = datetime.now().astimezone()
+    upcoming = ", ".join(
+        f"{DAYS[day.weekday()]} {day:%Y-%m-%d}"
+        for day in (now + timedelta(days=i) for i in range(1, 15))
+    )
+    return (
+        f"{SYSTEM_PROMPT}\nAujourd'hui : {DAYS[now.weekday()]} {now:%Y-%m-%d}, il est "
+        f"{now:%H:%M}.\nProchains jours : {upcoming}."
+    )
 
 
 @app.post("/chat", response_model=ChatResponse)
@@ -64,7 +96,14 @@ def chat(req: ChatRequest) -> ChatResponse:
         response = client.models.generate_content(
             model=MODEL,
             contents=contents,
-            config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt(),
+                # Le SDK exécute l'outil puis renvoie la réponse finale (LangGraph en Phase 4).
+                tools=[calendar_tool.check_availability],
+                automatic_function_calling=types.AutomaticFunctionCallingConfig(
+                    maximum_remote_calls=4
+                ),
+            ),
         )
     except errors.APIError as e:
         log.error("Erreur Gemini %s : %s", e.code, e.message)

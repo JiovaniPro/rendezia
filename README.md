@@ -20,7 +20,16 @@ Permettre à un client de réserver un rendez-vous en discutant avec un agent, q
 
 ## Lancer le projet
 
-Copier `.env.example` en `.env`, renseigner `GEMINI_API_KEY`, puis :
+1. Copier `.env.example` en `.env` et renseigner `GEMINI_API_KEY`.
+2. Dans Google Cloud : activer l'API Google Calendar, créer un identifiant OAuth « Application de bureau » et enregistrer le fichier sous `~/.rendezia/client_secret.json` (hors du repo).
+3. Autoriser une fois le compte du calendrier (lecture seule) :
+
+```bash
+pip install -r backend/requirements.txt
+python backend/google_setup.py login votre-compte@gmail.com
+```
+
+4. Lancer :
 
 ```bash
 docker compose up --build
