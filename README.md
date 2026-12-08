@@ -35,7 +35,15 @@ python backend/google_setup.py login votre-compte@gmail.com
 docker compose up --build
 ```
 
-Dans un second terminal : `python backend/chat_cli.py`
+Puis ouvrir la page de démo : <http://localhost:8080>. En ligne de commande : `python backend/chat_cli.py`.
+
+## Intégrer le widget
+
+```html
+<script src="rendezia-widget.js" data-api="https://api.votre-domaine.fr" data-business="Votre salon"></script>
+```
+
+Ajouter l'adresse du site à `ALLOWED_ORIGINS`. Couleurs : `#rendezia-widget { --rz-primary: #7c2d12; }`.
 
 ## Fonctionnement
 

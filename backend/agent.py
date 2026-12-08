@@ -78,6 +78,7 @@ class State(TypedDict, total=False):
     proposal: dict | None  # récapitulatif affiché à ce tour
     waiting: dict | None  # récapitulatif du tour précédent
     booked: bool  # une réservation a été faite dans cette conversation
+    last_booking: dict  # la dernière, pour la rappeler
     next: str
     prefix: str  # réponse à une question annexe
     reply: str
@@ -89,9 +90,10 @@ def get_client() -> genai.Client:
     if not key:
         log.error("GEMINI_API_KEY absente")
         raise HTTPException(503, "GEMINI_API_KEY absente : ajoutez-la dans .env puis relancez.")
-    # Réessaie les erreurs passagères de Gemini (503, 429...).
-    retry = types.HttpRetryOptions(attempts=3)
-    return genai.Client(api_key=key, http_options=types.HttpOptions(retry_options=retry))
+    # Réessaie les erreurs passagères de Gemini (503, 429...), avec un délai maximal
+    # par essai (en millisecondes) pour ne jamais laisser un visiteur sans réponse.
+    options = types.HttpOptions(timeout=15_000, retry_options=types.HttpRetryOptions(attempts=3))
+    return genai.Client(api_key=key, http_options=options)
 
 
 def _now() -> datetime:
@@ -137,7 +139,7 @@ def understand(state: State) -> Extraction:
             raise HTTPException(502, "Clé GEMINI_API_KEY invalide ou refusée : vérifiez .env.")
         if e.code == 429:
             raise HTTPException(429, "Quota Gemini atteint : réessayez plus tard.")
-        raise HTTPException(502, f"Erreur de l'API Gemini ({e.code}).")
+        raise HTTPException(502, "L'assistant est momentanément indisponible, réessayez dans un instant.")
     except Exception:
         log.exception("Gemini injoignable ou réponse illisible")
         raise HTTPException(502, "API Gemini injoignable.")
@@ -239,13 +241,26 @@ def accueil(state: State) -> dict:
 def route_accueil(state: State) -> str:
     if rules.is_change_request(state["message"], state.get("booked", False)):
         return "escalade"
-    if state.get("waiting") and rules.is_confirmation(state["message"]):
-        return "creation"
+    if rules.is_confirmation(state["message"]):
+        if state.get("waiting"):
+            return "creation"
+        # « oui » répété (réponse perdue côté navigateur) : rappeler, ne rien recréer.
+        if state.get("booked") and not state.get("infos", {}).get("date"):
+            return "rappel"
     return "collecte_info"
+
+
+def rappel(state: State) -> dict:
+    return {"reply": "Votre rendez-vous est déjà enregistré :\n" + _details(state["last_booking"]).strip()}
 
 
 def collecte_info(state: State) -> dict:
     found = understand(state)
+    # Un simple « oui » ne choisit aucun créneau à la place du client, et n'est pas une
+    # demande d'annulation même si l'historique en contient une.
+    if rules.is_confirmation(state["message"]):
+        found.date = found.heure = None
+        found.annulation_ou_modification = False
     if found.annulation_ou_modification:
         return {"next": "escalade"}
     infos = dict(state.get("infos", {}))
@@ -254,10 +269,6 @@ def collecte_info(state: State) -> dict:
         kept = {k: v for k, v in infos.items() if k in ("nom", "contact")}
         return {"infos": kept, "checked": "", "next": "memoire",
                 "reply": "D'accord, rien n'a été réservé. Je reste à votre disposition."}
-
-    # Un simple « oui » ne choisit aucun créneau à la place du client.
-    if rules.is_confirmation(state["message"]):
-        found.date = found.heure = None
 
     said = " ".join([t for r, t in state.get("history", []) if r == "user"] + [state["message"]])
     new, rejected = False, []
@@ -346,6 +357,7 @@ def recapitulatif_final(state: State) -> dict:
         "infos": {"nom": infos["nom"], "contact": infos["contact"]},
         "checked": "",
         "booked": True,
+        "last_booking": state["waiting"],
     }
 
 
@@ -367,10 +379,12 @@ def memoire(state: State) -> dict:
 def _build():
     graph = StateGraph(State)
     for node in (accueil, collecte_info, verification_disponibilite, proposition_confirmation,
-                 creation, recapitulatif_final, escalade, memoire):
+                 creation, recapitulatif_final, rappel, escalade, memoire):
         graph.add_node(node.__name__, node)
     graph.add_edge(START, "accueil")
-    graph.add_conditional_edges("accueil", route_accueil, ["escalade", "creation", "collecte_info"])
+    graph.add_conditional_edges(
+        "accueil", route_accueil, ["escalade", "creation", "rappel", "collecte_info"]
+    )
     after = lambda state: state["next"]
     graph.add_conditional_edges(
         "collecte_info", after, ["escalade", "verification_disponibilite", "memoire"]
@@ -379,7 +393,7 @@ def _build():
         "verification_disponibilite", after, ["proposition_confirmation", "memoire"]
     )
     graph.add_conditional_edges("creation", after, ["recapitulatif_final", "memoire"])
-    for node in ("proposition_confirmation", "recapitulatif_final", "escalade"):
+    for node in ("proposition_confirmation", "recapitulatif_final", "rappel", "escalade"):
         graph.add_edge(node, "memoire")
     graph.add_edge("memoire", END)
     # ponytail: état en RAM, perdu au redémarrage, nombre de conversations non borné.

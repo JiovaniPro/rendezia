@@ -13,3 +13,14 @@ services:
     volumes:
       # Secrets Google, hors du repo, en lecture seule.
       - ~/.rendezia:/secrets:ro
+
+  # Page de démonstration locale, sur une autre adresse que l'API (comme un vrai site).
+  frontend:
+    image: python:3.12-slim
+    command: ["python", "-m", "http.server", "8000", "--directory", "/site"]
+    ports:
+      - "127.0.0.1:8080:8000"
+    volumes:
+      - ./frontend:/site:ro
+    init: true
+    user: nobody

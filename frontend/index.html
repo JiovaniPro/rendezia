@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Salon Lumière — coiffure, réservez avec RendezIA</title>
+  <meta name="description" content="Salon Lumière, salon de coiffure fictif de démonstration. Prenez rendez-vous en discutant avec RendezIA.">
+  <meta name="theme-color" content="#0f4a5a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="assets/accueil.webp">
+  <link rel="stylesheet" href="salon.css">
+  <script>document.documentElement.classList.add("js");</script>
+</head>
+<body>
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <div class="sun" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="mark" href="#accueil">Salon Lumière</a>
+    <nav aria-label="Sections">
+      <a href="#prestations">Prestations</a>
+      <a href="#atelier">Le salon</a>
+      <a href="#horaires">Horaires</a>
+    </nav>
+    <button class="btn btn-sun" type="button" data-book>Prendre rendez-vous</button>
+  </header>
+
+  <div class="clock" aria-hidden="true">
+    <span class="clock-time">09:00</span>
+    <span class="clock-rail"><span class="clock-dot"></span></span>
+    <span class="clock-end">19:00</span>
+  </div>
+
+  <main id="contenu">
+    <section id="accueil" class="hero" data-hour="9">
+      <div class="hero-copy">
+        <h1>
+          <span class="line"><span>La bonne</span></span>
+          <span class="line"><span>lumière pour</span></span>
+          <span class="line"><span>vos cheveux.</span></span>
+        </h1>
+        <p class="lead">Coupe, coloration et soin, du lundi au samedi de 9h à 19h. Dites quand vous voulez venir : RendezIA vérifie l'agenda pendant que vous écrivez.</p>
+        <div class="actions">
+          <button class="btn btn-sun btn-big" type="button" data-book>Choisir mon heure</button>
+          <a class="link" href="#prestations">Voir les prestations</a>
+        </div>
+      </div>
+      <figure class="hero-photo">
+        <img src="assets/accueil.webp" alt="Femme au carré blond traversé par le soleil" width="1200" height="1500" fetchpriority="high">
+      </figure>
+    </section>
+
+    <section id="prestations" class="services" data-hour="12">
+      <h2 class="reveal">Trois façons de repartir autrement.</h2>
+      <div class="services-grid">
+        <ul class="service-list">
+          <li data-service="coupe" class="active">
+            <button type="button" data-book="Je voudrais réserver une coupe">
+              <span class="service-name">Coupe</span>
+              <span class="service-text">Une ligne nette ou un dégradé souple, pensé pour la façon dont vos cheveux tombent vraiment.</span>
+              <span class="service-go">Réserver une coupe</span>
+            </button>
+            <img src="assets/coupe.webp" alt="Ciseaux sur une mèche de cheveux bruns mouillés" loading="lazy" width="1000" height="1500">
+          </li>
+          <li data-service="coloration">
+            <button type="button" data-book="Je voudrais réserver une coloration">
+              <span class="service-name">Coloration</span>
+              <span class="service-text">Du reflet discret au changement franc, choisi à la lumière du jour plutôt que sous un néon.</span>
+              <span class="service-go">Réserver une coloration</span>
+            </button>
+            <img src="assets/coloration.webp" alt="Boucles rousses éclairées à contre-jour" loading="lazy" width="1000" height="1250">
+          </li>
+          <li data-service="soin">
+            <button type="button" data-book="Je voudrais réserver un soin">
+              <span class="service-name">Soin</span>
+              <span class="service-text">Le temps de poser, de rincer et de fermer les yeux. La brillance revient avec.</span>
+              <span class="service-go">Réserver un soin</span>
+            </button>
+            <img src="assets/soin.webp" alt="Femme aux cheveux mouillés, yeux fermés au soleil" loading="lazy" width="1000" height="1250">
+          </li>
+        </ul>
+        <div class="service-stage" aria-hidden="true">
+          <img data-for="coupe" class="active" src="assets/coupe.webp" alt="" loading="lazy">
+          <img data-for="coloration" src="assets/coloration.webp" alt="" loading="lazy">
+          <img data-for="soin" src="assets/soin.webp" alt="" loading="lazy">
+        </div>
+      </div>
+    </section>
+
+    <section id="atelier" class="atelier" data-hour="15">
+      <div class="atelier-window">
+        <img src="assets/salon.webp" alt="Salon clair aux grandes fenêtres, fauteuils noirs alignés" loading="lazy" width="1600" height="1067">
+      </div>
+      <div class="atelier-copy">
+        <h2 class="reveal">De grandes fenêtres et du temps devant soi.</h2>
+        <p class="reveal">On regarde vos cheveux avant de les toucher. On vous dit ce qui tiendra, ce qui demandera de l'entretien, et on s'accorde avant le premier coup de ciseaux.</p>
+      </div>
+    </section>
+
+    <section id="reserver" class="booking" data-hour="17">
+      <div class="booking-copy">
+        <h2 class="reveal">Réserver tient en une conversation.</h2>
+        <ol class="steps">
+          <li class="reveal"><strong>Dites-le comme à quelqu'un.</strong> « Une coupe jeudi vers 14h » suffit pour commencer.</li>
+          <li class="reveal"><strong>Relisez le récapitulatif.</strong> Date, durée, prestation, nom et contact.</li>
+          <li class="reveal"><strong>Répondez « oui ».</strong> Rien n'est réservé avant ce mot.</li>
+        </ol>
+        <button class="btn btn-sun" type="button" data-book>Essayer maintenant</button>
+      </div>
+      <div class="demo" role="img" aria-label="Exemple de conversation : une cliente demande une coupe jeudi à 14h, donne son nom et son contact, puis confirme par oui.">
+        <p class="demo-title">Exemple de conversation</p>
+        <p class="demo-me">Une coupe jeudi à 14h ?</p>
+        <p class="demo-bot">Ce créneau est disponible. À quel nom, et à quel contact ?</p>
+        <p class="demo-me">Camille, camille@example.com</p>
+        <p class="demo-bot">Jeudi à 14:00, 60 minutes, coupe, Camille. Répondez « oui » pour confirmer.</p>
+        <p class="demo-me">oui</p>
+        <p class="demo-bot">C'est réservé. À jeudi !</p>
+      </div>
+    </section>
+
+    <section id="horaires" class="evening" data-hour="19">
+      <figure class="evening-photo reveal-photo">
+        <img src="assets/soir.webp" alt="Silhouette aux longs cheveux dans un rectangle de lumière dorée" loading="lazy" width="1400" height="1050">
+      </figure>
+      <div class="evening-copy">
+        <h2 class="reveal">Choisissez votre heure.</h2>
+        <p class="status" data-status>Du lundi au samedi, de 9h à 19h.</p>
+        <table>
+          <caption class="sr">Horaires d'ouverture</caption>
+          <tbody>
+            <tr data-day="1"><th scope="row">Lundi</th><td>9h – 19h</td></tr>
+            <tr data-day="2"><th scope="row">Mardi</th><td>9h – 19h</td></tr>
+            <tr data-day="3"><th scope="row">Mercredi</th><td>9h – 19h</td></tr>
+            <tr data-day="4"><th scope="row">Jeudi</th><td>9h – 19h</td></tr>
+            <tr data-day="5"><th scope="row">Vendredi</th><td>9h – 19h</td></tr>
+            <tr data-day="6"><th scope="row">Samedi</th><td>9h – 19h</td></tr>
+            <tr data-day="0"><th scope="row">Dimanche</th><td>Fermé</td></tr>
+          </tbody>
+        </table>
+        <button class="btn btn-sun btn-big" type="button" data-book>Prendre rendez-vous</button>
+        <p class="contact">Annuler ou déplacer : <span>01 99 00 12 34</span> ou <span>contact@salon-lumiere.example</span></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p><strong>Démonstration.</strong> Le Salon Lumière et ses coordonnées sont fictifs : n'indiquez pas de vraies données personnelles. Prise de rendez-vous par RendezIA.</p>
+    <p class="credits">Photos Unsplash :
+      <a href="https://unsplash.com/photos/mtIVLa1Jxl4" rel="noopener">sammy swae</a>,
+      <a href="https://unsplash.com/photos/V2HDOQTJh3o" rel="noopener">Farhad Ibrahimzade</a>,
+      <a href="https://unsplash.com/photos/wW9EWpUJgCE" rel="noopener">maks_d</a>,
+      <a href="https://unsplash.com/photos/w4Dj3MshHQ0" rel="noopener">Fleur Kaan</a>,
+      <a href="https://unsplash.com/photos/OKXwmdbdXkk" rel="noopener">Giorgio Trovato</a>,
+      <a href="https://unsplash.com/photos/jWNOcd1LdbE" rel="noopener">Maia Barbosa</a>.
+    </p>
+  </footer>
+
+  <script src="salon.js"></script>
+  <!-- Une seule balise suffit pour intégrer le widget. -->
+  <script src="rendezia-widget.js" data-api="http://localhost:8000"></script>
+</body>
+</html>

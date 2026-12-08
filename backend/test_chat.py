@@ -130,6 +130,42 @@ class BookingFlowTest(GraphCase):
         self.assertEqual(self.calendar.created, [])
 
 
+class WebTest(GraphCase):
+    def test_repeated_yes_after_a_lost_reply_recalls_the_booking(self):
+        self.full_request()
+        self.say("oui")
+        reply = self.say("oui")
+        self.assertIn("déjà enregistré", reply)
+        self.assertIn("14:00", reply)
+        self.assertEqual(len(self.calendar.created), 1)
+
+    def test_two_visitors_never_share_information(self):
+        self.say("mercredi 14h, Camille", date=str(WEDNESDAY), heure="14:00", nom="Camille")
+        self.session = "second-visiteur"
+        reply = self.say("une coupe", prestation="coupe")
+        self.assertIn("Quel jour", reply)
+        self.assertNotIn("Camille", str(agent.graph.get_state(
+            {"configurable": {"thread_id": "second-visiteur"}}).values))
+
+    def test_cors_allows_the_demo_page_only(self):
+        def preflight(origin):
+            return client.options("/chat", headers={
+                "Origin": origin, "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type"})
+
+        allowed = preflight("http://localhost:8080")
+        self.assertEqual(allowed.headers["access-control-allow-origin"], "http://localhost:8080")
+        self.assertNotIn("access-control-allow-origin", preflight("http://evil.example").headers)
+
+    def test_unexpected_error_is_a_clean_reply_readable_by_the_widget(self):
+        with patch.object(agent, "respond", side_effect=RuntimeError("secret interne")):
+            response = client.post("/chat", json={"message": "a", "session_id": "b"},
+                                   headers={"Origin": "http://localhost:8080"})
+        self.assertEqual(response.status_code, 500)
+        self.assertNotIn("secret", response.text)
+        self.assertIn("access-control-allow-origin", response.headers)
+
+
 class Phase3SafetyTest(GraphCase):
     def test_partial_overlap_offers_alternatives_then_accepts_a_choice(self):
         self.calendar.busy.append((at(WEDNESDAY, "10:00"), at(WEDNESDAY, "11:00")))
@@ -183,6 +219,15 @@ class CancellationTest(GraphCase):
             self.say("mon créneau de jeudi, je préfère laisser tomber",
                      annulation_ou_modification=True)
         )
+        self.assertEqual(self.calendar.created, [])
+
+    def test_bare_yes_after_escalation_is_not_a_new_cancellation(self):
+        self.say("Mercredi 14h", date=str(WEDNESDAY), heure="14:00")
+        self.say("annulez mon rendez-vous de lundi")
+        # Le modèle, influencé par l'historique, classe « oui » comme une annulation.
+        reply = self.say("oui", annulation_ou_modification=True)
+        self.assertNotIn("ne peux pas", reply)
+        self.assertIn("prestation", reply)
         self.assertEqual(self.calendar.created, [])
 
     def test_yes_combined_with_cancellation_creates_nothing(self):
