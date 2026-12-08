@@ -1,0 +1,13 @@
+# Secrets
+.env
+credentials*.json
+client_secret*.json
+token*.json
+
+# Données locales
+*.db
+*.sqlite3
+
+# Python
+__pycache__/
+.venv/
