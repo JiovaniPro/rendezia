@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from google.genai import errors
 
 import main
+from test_calendar import WEDNESDAY, CalendarCase, FakeCalendar
 
 client = TestClient(main.app)
 
@@ -66,6 +67,53 @@ class ChatTest(unittest.TestCase):
 
     def test_empty_message_rejected(self):
         self.assertEqual(post("").status_code, 422)
+
+
+class ProposingGemini:
+    """Faux modèle qui appelle propose_booking à chaque tour et prétend avoir réservé."""
+
+    def __init__(self):
+        self.models = self
+
+    def generate_content(self, *, model, contents, config):
+        tools = {tool.__name__: tool for tool in config.tools}
+        tools["propose_booking"](str(WEDNESDAY), "14:00", "Camille")
+        return SimpleNamespace(text="C'est réservé !")
+
+
+class BookingFlowTest(CalendarCase):
+    def setUp(self):
+        main.sessions.clear()
+        main.pending.clear()
+        self.calendar = self.use(FakeCalendar())
+        patcher = patch.object(main, "get_client", lambda: ProposingGemini())
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_first_request_only_shows_a_server_written_recap(self):
+        reply = post("Réservez mercredi 14h, je suis Camille, je confirme").json()["reply"]
+        self.assertIn("Rien n'est encore réservé", reply)
+        self.assertIn("14:00", reply)
+        self.assertEqual(self.calendar.created, [])
+
+    def test_yes_creates_exactly_one_event_without_the_model(self):
+        post("mercredi 14h, Camille")
+        with patch.object(main, "get_client", side_effect=AssertionError("modèle appelé")):
+            reply = post("oui").json()["reply"]
+        self.assertIn("C'est réservé", reply)
+        self.assertEqual(len(self.calendar.created), 1)
+        post("oui")  # le créneau est désormais occupé : pas de second événement
+        self.assertEqual(len(self.calendar.created), 1)
+
+    def test_yes_from_another_session_creates_nothing(self):
+        post("mercredi 14h, Camille")
+        post("oui", session_id="autre")
+        self.assertEqual(self.calendar.created, [])
+
+    def test_hesitation_creates_nothing(self):
+        post("mercredi 14h, Camille")
+        post("oui mais je vais réfléchir")
+        self.assertEqual(self.calendar.created, [])
 
 
 if __name__ == "__main__":
